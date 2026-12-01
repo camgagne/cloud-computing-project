@@ -191,7 +191,7 @@ export default function AuthPage({ onAuthenticated }) {
   return (
     <div className="auth-page">
       <div className="auth-panel">
-        <p className="auth-brand">Album</p>
+        <p className="auth-brand">Photo Share Gallery</p>
         <h1>{title}</h1>
         <p className="auth-sub">{subtitle}</p>
 

@@ -1,0 +1,141 @@
+.post-interactions {
+  margin-top: 12px;
+}
+
+.post-interactions-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.post-like-btn,
+.post-comment-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.post-like-btn:hover:not(:disabled),
+.post-comment-toggle:hover {
+  background: #f1f5f9;
+}
+
+.post-like-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.post-like-btn.liked {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.post-comment-toggle.open {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.post-like-btn span,
+.post-comment-toggle span {
+  min-width: 1.25em;
+  color: inherit;
+  font-weight: 700;
+}
+
+.post-interactions-error {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.post-comments {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.post-comments-empty {
+  margin: 0 0 10px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.post-comments-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.post-comments-list li {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.post-comments-list strong {
+  color: #1e293b;
+}
+
+.post-comments-list span {
+  color: #334155;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.post-comments-list time {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.post-comment-form {
+  display: flex;
+  gap: 8px;
+}
+
+.post-comment-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+}
+
+.post-comment-form button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #1a1a1a;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.post-comment-form button:hover:not(:disabled) {
+  background: #333;
+}
+
+.post-comment-form button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

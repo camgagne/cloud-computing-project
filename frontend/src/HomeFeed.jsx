@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchAuthSession } from "aws-amplify/auth";
+import PostInteractions from "./PostInteractions";
 import "./HomeFeed.css";
 
 export default function HomeFeed({ onSelectUser }) {
@@ -57,6 +58,12 @@ export default function HomeFeed({ onSelectUser }) {
     loadPosts();
   }, [loadPosts]);
 
+  function updatePost(updated) {
+    setPosts((prev) =>
+      prev.map((post) => (post.postId === updated.postId ? { ...post, ...updated } : post))
+    );
+  }
+
   return (
     <main className="home-feed">
       <div className="home-feed-header">
@@ -87,6 +94,7 @@ export default function HomeFeed({ onSelectUser }) {
                 <p className="home-feed-date">
                   {new Date(post.createdAt).toLocaleString()}
                 </p>
+                <PostInteractions post={post} onPostChange={updatePost} />
               </div>
             </article>
           ))}

@@ -141,6 +141,41 @@ def test_feed_and_follow_routes_configured(template):
     )
 
 
+def test_likes_and_comments_routes_configured(template):
+    template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Handler": "posts.like_post.handler", "Runtime": "python3.12"},
+    )
+    template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Handler": "posts.unlike_post.handler", "Runtime": "python3.12"},
+    )
+    template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Handler": "posts.create_comment.handler", "Runtime": "python3.12"},
+    )
+    template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Handler": "posts.get_comments.handler", "Runtime": "python3.12"},
+    )
+    template.has_resource_properties(
+        "AWS::ApiGatewayV2::Route",
+        {"RouteKey": "POST /posts/{postId}/like"},
+    )
+    template.has_resource_properties(
+        "AWS::ApiGatewayV2::Route",
+        {"RouteKey": "POST /posts/{postId}/unlike"},
+    )
+    template.has_resource_properties(
+        "AWS::ApiGatewayV2::Route",
+        {"RouteKey": "POST /posts/{postId}/comments"},
+    )
+    template.has_resource_properties(
+        "AWS::ApiGatewayV2::Route",
+        {"RouteKey": "GET /posts/{postId}/comments"},
+    )
+
+
 def test_post_confirmation_lambda_can_create_sns_topic(template):
     template.has_resource_properties(
         "AWS::Lambda::Function",
