@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchAuthSession, getCurrentUser } from "aws-amplify/auth";
+import PostInteractions from "./PostInteractions";
 import "./ProfilePage.css";
 
 export default function ProfilePage({ userId }) {
@@ -84,6 +85,14 @@ export default function ProfilePage({ userId }) {
         }
         load();
     }, [userId]);
+
+    function updatePost(updated) {
+        setPosts((prev) =>
+            prev.map((post) =>
+                post.postId === updated.postId ? { ...post, ...updated } : post
+            )
+        );
+    }
 
     async function toggleFollow() {
         if (!user || user.isSelf || followBusy) return;
@@ -224,6 +233,8 @@ export default function ProfilePage({ userId }) {
                                 <p className="profile-post-date">
                                     {new Date(post.createdAt).toLocaleString()}
                                 </p>
+
+                                <PostInteractions post={post} onPostChange={updatePost} />
 
                             </div>
                         </div>

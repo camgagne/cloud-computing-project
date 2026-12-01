@@ -320,17 +320,101 @@ class Group4ProjectStack(Stack):
             environment={
                 "POSTS_TABLE": self.db.posts_table.table_name,
                 "USERS_TABLE": self.db.users_table.table_name,
+                "LIKES_TABLE": self.db.likes_table.table_name,
                 "IMAGE_BUCKET": image_bucket.bucket_name,
             },
         )
         self.db.posts_table.grant_read_data(get_feed_fn)
         self.db.users_table.grant_read_data(get_feed_fn)
+        self.db.likes_table.grant_read_data(get_feed_fn)
         image_bucket.grant_read(get_feed_fn)
 
         api.add_routes(
             path="/posts",
             methods=[apigw.HttpMethod.GET],
             integration=HttpLambdaIntegration("GetFeedIntegration", get_feed_fn),
+            authorizer=authorizer,
+        )
+
+        # LIKE_POST
+        like_post_fn = lambda_.Function(self, "LikePost",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="posts.like_post.handler",
+            code=lambda_.Code.from_asset("backend"),
+            environment={
+                "POSTS_TABLE": self.db.posts_table.table_name,
+                "LIKES_TABLE": self.db.likes_table.table_name,
+            },
+        )
+        self.db.posts_table.grant_read_write_data(like_post_fn)
+        self.db.likes_table.grant_write_data(like_post_fn)
+
+        api.add_routes(
+            path="/posts/{postId}/like",
+            methods=[apigw.HttpMethod.POST],
+            integration=HttpLambdaIntegration("LikePostIntegration", like_post_fn),
+            authorizer=authorizer,
+        )
+
+        # UNLIKE_POST
+        unlike_post_fn = lambda_.Function(self, "UnlikePost",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="posts.unlike_post.handler",
+            code=lambda_.Code.from_asset("backend"),
+            environment={
+                "POSTS_TABLE": self.db.posts_table.table_name,
+                "LIKES_TABLE": self.db.likes_table.table_name,
+            },
+        )
+        self.db.posts_table.grant_read_write_data(unlike_post_fn)
+        self.db.likes_table.grant_write_data(unlike_post_fn)
+
+        api.add_routes(
+            path="/posts/{postId}/unlike",
+            methods=[apigw.HttpMethod.POST],
+            integration=HttpLambdaIntegration("UnlikePostIntegration", unlike_post_fn),
+            authorizer=authorizer,
+        )
+
+        # CREATE_COMMENT
+        create_comment_fn = lambda_.Function(self, "CreateComment",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="posts.create_comment.handler",
+            code=lambda_.Code.from_asset("backend"),
+            environment={
+                "POSTS_TABLE": self.db.posts_table.table_name,
+                "COMMENTS_TABLE": self.db.comments_table.table_name,
+                "USERS_TABLE": self.db.users_table.table_name,
+            },
+        )
+        self.db.posts_table.grant_read_write_data(create_comment_fn)
+        self.db.comments_table.grant_write_data(create_comment_fn)
+        self.db.users_table.grant_read_data(create_comment_fn)
+
+        api.add_routes(
+            path="/posts/{postId}/comments",
+            methods=[apigw.HttpMethod.POST],
+            integration=HttpLambdaIntegration("CreateCommentIntegration", create_comment_fn),
+            authorizer=authorizer,
+        )
+
+        # GET_COMMENTS
+        get_comments_fn = lambda_.Function(self, "GetComments",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="posts.get_comments.handler",
+            code=lambda_.Code.from_asset("backend"),
+            environment={
+                "COMMENTS_TABLE": self.db.comments_table.table_name,
+                "USERS_TABLE": self.db.users_table.table_name,
+            },
+        )
+        self.db.comments_table.grant_read_data(get_comments_fn)
+        self.db.users_table.grant_read_data(get_comments_fn)
+
+        api.add_routes(
+            path="/posts/{postId}/comments",
+            methods=[apigw.HttpMethod.GET],
+            integration=HttpLambdaIntegration("GetCommentsIntegration", get_comments_fn),
             authorizer=authorizer,
         )
 
@@ -419,12 +503,16 @@ class Group4ProjectStack(Stack):
             code=lambda_.Code.from_asset("backend"),
 
             # Tell the Lambda the real (generated) name of the Posts table
-            environment={"POSTS_TABLE": self.db.posts_table.table_name,
-                          "IMAGE_BUCKET": image_bucket.bucket_name},
+            environment={
+                "POSTS_TABLE": self.db.posts_table.table_name,
+                "LIKES_TABLE": self.db.likes_table.table_name,
+                "IMAGE_BUCKET": image_bucket.bucket_name,
+            },
         )
 
-        # Allow this Lambda to read from the Posts table
+        # Allow this Lambda to read from the Posts and Likes tables
         self.db.posts_table.grant_read_data(get_user_posts_fn)
+        self.db.likes_table.grant_read_data(get_user_posts_fn)
         # Allow this Lambda to read from the Image bucket
         image_bucket.grant_read(get_user_posts_fn)
 
