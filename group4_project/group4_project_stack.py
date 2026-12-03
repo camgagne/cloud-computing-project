@@ -440,6 +440,21 @@ class Group4ProjectStack(Stack):
         self.db.users_table.grant_read_data(get_user_fn)
         self.db.follows_table.grant_read_data(get_user_fn)
 
+        # GET_FOLLOW_LIST
+        # Lambda that returns a user's followers or following
+        get_follow_list_fn = lambda_.Function(self, "GetFollowList",
+        runtime=lambda_.Runtime.PYTHON_3_12,
+        handler="users.handle_follow_list.handler",
+        code=lambda_.Code.from_asset("backend"),
+        environment={
+            "USERS_TABLE": self.db.users_table.table_name,
+            "FOLLOWS_TABLE": self.db.follows_table.table_name,
+            },
+        )
+
+        self.db.users_table.grant_read_data(get_follow_list_fn)
+        self.db.follows_table.grant_read_data(get_follow_list_fn)
+    
         # Connect GET /users/{userId} on the API to this Lambda.
         # The Cognito authorizer rejects requests without a valid login token.
         api.add_routes(
@@ -449,6 +464,24 @@ class Group4ProjectStack(Stack):
             authorizer=authorizer,
         )
 
+        follow_list_integration = HttpLambdaIntegration(
+            "GetFollowListIntegration",
+            get_follow_list_fn
+        )
+
+        api.add_routes(
+            path="/users/{userId}/followers",
+            methods=[apigw.HttpMethod.GET],
+            integration=follow_list_integration,
+            authorizer=authorizer
+        )
+
+        api.add_routes(
+            path="/users/{userId}/following",
+            methods=[apigw.HttpMethod.GET],
+            integration=follow_list_integration,
+            authorizer=authorizer
+        )
         # FOLLOW_USER
         follow_user_fn = lambda_.Function(self, "FollowUser",
             runtime=lambda_.Runtime.PYTHON_3_12,
@@ -488,8 +521,6 @@ class Group4ProjectStack(Stack):
             integration=HttpLambdaIntegration("UnfollowUserIntegration", unfollow_user_fn),
             authorizer=authorizer,
         )
-
-
 
         # GET_USER_POSTS
         # Lambda that returns one user's posts, for GET /users/{userId}

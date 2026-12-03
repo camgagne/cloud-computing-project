@@ -8,7 +8,7 @@
   flex-wrap: wrap;
 }
 
-.post-like-btn,
+
 .post-comment-toggle {
   display: inline-flex;
   align-items: center;
@@ -24,20 +24,37 @@
   cursor: pointer;
 }
 
-.post-like-btn:hover:not(:disabled),
-.post-comment-toggle:hover {
-  background: #f1f5f9;
-}
-
-.post-like-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
+.post-like-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    padding: 5px;
+    color: inherit;
+    cursor: pointer;
+    font-size: 14px;
 }
 
 .post-like-btn.liked {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #b91c1c;
+    color: #ef4444;
+}
+
+.post-like-btn svg {
+    transition: transform 0.15s ease;
+}
+
+.post-like-btn:hover {
+    background: transparent;
+}
+
+.post-like-btn:hover svg {
+    transform: scale(1.15);
+}
+
+.post-like-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .post-comment-toggle.open {

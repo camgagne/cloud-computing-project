@@ -9,6 +9,10 @@ export default function ProfilePage({ userId }) {
     const [posts, setPosts] = useState([]);
     const [error, setError] = useState("");
     const [followBusy, setFollowBusy] = useState(false);
+    const [followModal, setFollowModal] = useState(null);
+    const [followUsers, setFollowUsers] = useState([]);
+    const [followLoading, setFollowLoading] = useState(false);
+    const [followError, setFollowError] = useState("");
 
     useEffect(() => {
         async function load() {
@@ -133,7 +137,51 @@ export default function ProfilePage({ userId }) {
             setFollowBusy(false);
         }
     }
+    async function openFollowModal(type) {
+        setFollowModal(type);
+        setFollowUsers([]);
+        setFollowLoading(true);
+        setFollowError("");
 
+        try {
+            const config = await fetch("/config.json")
+                .then(res => res.json());
+
+            const session = await fetchAuthSession();
+            const token = session.tokens?.accessToken?.toString();
+
+            if (!token) {
+                throw new Error("You must be signed in");
+            }
+
+            const response = await fetch(
+                `${config.apiUrl}/users/${user.userId}/${type}`,
+                {
+                    method: "GET",
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                const body = await response.text();
+
+                console.error("Status:", response.status);
+                console.error("Response:", body);
+
+                throw new Error(`Failed to fetch ${type}: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setFollowUsers(data);
+
+        } catch (err) {
+            setFollowError(err.message);
+        } finally {
+            setFollowLoading(false);
+        }
+    }
     return (
         <div className="profile-container">
 
@@ -178,15 +226,23 @@ export default function ProfilePage({ userId }) {
                             <strong>{posts.length}</strong>
                         </div>
 
-                        <div className="profile-stat">
+                        <button
+                            type="button"
+                            className="profile-stat clickable-stat"
+                            onClick={() => openFollowModal("followers")}
+                        >
                             <span>Followers</span>
                             <strong>{user.followerCount}</strong>
-                        </div>
+                        </button>
 
-                        <div className="profile-stat">
+                        <button
+                            type="button"
+                            className="profile-stat clickable-stat"
+                            onClick={() => openFollowModal("following")}
+                        >
                             <span>Following</span>
                             <strong>{user.followingCount}</strong>
-                        </div>
+                        </button>
 
                     </div>
 
@@ -244,7 +300,57 @@ export default function ProfilePage({ userId }) {
             )}
 
         </main>
+        {followModal && (
+            <div
+                className="follow-modal-overlay"
+                onClick={() => setFollowModal(null)}
+            >
+                <div
+                    className="follow-modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="follow-modal-title"
+                    onClick={e => e.stopPropagation()}
+                >
+                    <div className="follow-modal-header">
+                        <h2 id="follow-modal-title">
+                            {followModal === "followers"
+                                ? "Followers"
+                                : "Following"}
+                        </h2>
 
+                        <button
+                            type="button"
+                            aria-label="Close"
+                            onClick={() => setFollowModal(null)}
+                        >
+                            ×
+                        </button>
+                    </div>
+
+                    {followLoading ? (
+                        <p>Loading users...</p>
+                    ) : followError ? (
+                        <p className="error">{followError}</p>
+                    ) : followUsers.length === 0 ? (
+                        <p>No users found.</p>
+                    ) : (
+                        followUsers.map(person => (
+                            <div
+                                key={person.userId}
+                                className="follow-user"
+                            >
+                                <div className="follow-user-avatar">
+                                    {person.username?.charAt(0).toUpperCase()}
+                                </div>
+
+                                <span>{person.username}</span>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </div>
+        )}
     </div>
     );
 }

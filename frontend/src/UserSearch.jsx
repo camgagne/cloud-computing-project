@@ -75,7 +75,6 @@ export default function UserSearch({ onSelectUser }) {
             }
         }
 
-        // Wait until the user stops typing for 300ms
         const timeout = setTimeout(searchUsers, 300);
 
         return () => {
