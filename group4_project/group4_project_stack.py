@@ -2,6 +2,7 @@ from aws_cdk import (
     RemovalPolicy,
     Stack,
     CfnOutput,
+    Duration,
     aws_s3 as s3,
     aws_cloudfront as cloudfront,
     aws_cloudfront_origins as origins,
@@ -10,6 +11,7 @@ from aws_cdk import (
     aws_iam as iam,
     aws_lambda as lambda_,
     aws_apigatewayv2 as apigw,
+    aws_ec2 as ec2
 )
 
 from aws_cdk.aws_apigatewayv2_authorizers import (
@@ -30,6 +32,28 @@ class Group4ProjectStack(Stack):
         # initialize database
         self.db = DatabaseConstruct(self, "Database")
 
+        # Creates a VPC for the Lambda functions
+        vpc = ec2.Vpc(self, "Vpc",
+            max_azs=2,
+            nat_gateways=0,      # NAT gateways aren't free, so not using
+            subnet_configuration=[ec2.SubnetConfiguration(
+                name="private", subnet_type=ec2.SubnetType.PRIVATE_ISOLATED)],
+        )
+
+        # Add VPC endpoints for DynamoDB and S3 so that Lambda functions can access 
+        # them without going through the public internet
+        vpc.add_gateway_endpoint("DynamoDbEndpoint",
+            service=ec2.GatewayVpcEndpointAwsService.DYNAMODB)
+        vpc.add_gateway_endpoint("S3Endpoint",
+            service=ec2.GatewayVpcEndpointAwsService.S3)
+
+        # Create a security group for the Lambda functions
+        lambda_sg = ec2.SecurityGroup(self, "LambdaSecurityGroup",
+            vpc=vpc,
+            description="Lambdas: no inbound, outbound to AWS services only",
+            allow_all_outbound=True,
+        )
+        
         # Cognito handles signup / login / email verification
         user_pool = cognito.UserPool(
             self, "UserPool",
@@ -88,7 +112,11 @@ class Group4ProjectStack(Stack):
 
             environment={
                 "USERNAMES_TABLE": self.db.usernames_table.table_name
-            }
+            },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         # Allow Lambda to reserve usernames
         self.db.usernames_table.grant_write_data(
@@ -194,7 +222,11 @@ class Group4ProjectStack(Stack):
             # Environment variables
             environment={
                 "BUCKET_NAME": image_bucket.bucket_name
-            }
+            },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
 
         # Give Lambda permission to upload objects under posts/
@@ -323,6 +355,10 @@ class Group4ProjectStack(Stack):
                 "LIKES_TABLE": self.db.likes_table.table_name,
                 "IMAGE_BUCKET": image_bucket.bucket_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         self.db.posts_table.grant_read_data(get_feed_fn)
         self.db.users_table.grant_read_data(get_feed_fn)
@@ -345,6 +381,10 @@ class Group4ProjectStack(Stack):
                 "POSTS_TABLE": self.db.posts_table.table_name,
                 "LIKES_TABLE": self.db.likes_table.table_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         self.db.posts_table.grant_read_write_data(like_post_fn)
         self.db.likes_table.grant_write_data(like_post_fn)
@@ -365,6 +405,10 @@ class Group4ProjectStack(Stack):
                 "POSTS_TABLE": self.db.posts_table.table_name,
                 "LIKES_TABLE": self.db.likes_table.table_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         self.db.posts_table.grant_read_write_data(unlike_post_fn)
         self.db.likes_table.grant_write_data(unlike_post_fn)
@@ -386,6 +430,10 @@ class Group4ProjectStack(Stack):
                 "COMMENTS_TABLE": self.db.comments_table.table_name,
                 "USERS_TABLE": self.db.users_table.table_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         self.db.posts_table.grant_read_write_data(create_comment_fn)
         self.db.comments_table.grant_write_data(create_comment_fn)
@@ -407,6 +455,10 @@ class Group4ProjectStack(Stack):
                 "COMMENTS_TABLE": self.db.comments_table.table_name,
                 "USERS_TABLE": self.db.users_table.table_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         self.db.comments_table.grant_read_data(get_comments_fn)
         self.db.users_table.grant_read_data(get_comments_fn)
@@ -422,7 +474,6 @@ class Group4ProjectStack(Stack):
         # Lambda that returns one user's info, for GET /users/{userId}
         get_user_fn = lambda_.Function(self, "GetUser",
             runtime=lambda_.Runtime.PYTHON_3_12,
-
             # "users.get_user.handler" = backend/users/get_user.py, function handler()
             handler="users.get_user.handler",
 
@@ -450,6 +501,10 @@ class Group4ProjectStack(Stack):
             "USERS_TABLE": self.db.users_table.table_name,
             "FOLLOWS_TABLE": self.db.follows_table.table_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
 
         self.db.users_table.grant_read_data(get_follow_list_fn)
@@ -491,6 +546,10 @@ class Group4ProjectStack(Stack):
                 "USERS_TABLE": self.db.users_table.table_name,
                 "FOLLOWS_TABLE": self.db.follows_table.table_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         self.db.users_table.grant_read_write_data(follow_user_fn)
         self.db.follows_table.grant_write_data(follow_user_fn)
@@ -511,6 +570,10 @@ class Group4ProjectStack(Stack):
                 "USERS_TABLE": self.db.users_table.table_name,
                 "FOLLOWS_TABLE": self.db.follows_table.table_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
         self.db.users_table.grant_read_write_data(unfollow_user_fn)
         self.db.follows_table.grant_write_data(unfollow_user_fn)
@@ -539,6 +602,10 @@ class Group4ProjectStack(Stack):
                 "LIKES_TABLE": self.db.likes_table.table_name,
                 "IMAGE_BUCKET": image_bucket.bucket_name,
             },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
 
         # Allow this Lambda to read from the Posts and Likes tables
@@ -569,7 +636,11 @@ class Group4ProjectStack(Stack):
 
             environment={
                 "USERS_TABLE": self.db.users_table.table_name
-            }
+            },
+            vpc=vpc,
+            security_groups=[lambda_sg],
+            timeout=Duration.seconds(10),
+            memory_size=512,
         )
 
         # Allow Lambda to read from the Users table
